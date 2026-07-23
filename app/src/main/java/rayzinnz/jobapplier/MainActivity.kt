@@ -6,86 +6,100 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import dagger.hilt.android.AndroidEntryPoint
+import rayzinnz.jobapplier.ui.screens.*
 import rayzinnz.jobapplier.ui.theme.JobApplierTheme
+import rayzinnz.jobapplier.ui.viewmodel.JobViewModel
+import rayzinnz.jobapplier.ui.viewmodel.SettingsViewModel
+import rayzinnz.jobapplier.ui.viewmodel.UserDataViewModel
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             JobApplierTheme {
-                JobApplierApp()
+                JobApplierMainScreen()
             }
         }
     }
 }
 
-@PreviewScreenSizes
 @Composable
-fun JobApplierApp() {
-    var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.HOME) }
+fun JobApplierMainScreen() {
+    val navController = rememberNavController()
+    var currentDestination by rememberSaveable { mutableStateOf(MainDestination.APPLY.route) }
 
     NavigationSuiteScaffold(
         navigationSuiteItems = {
-            AppDestinations.entries.forEach {
+            MainDestination.entries.forEach { destination ->
                 item(
-                    icon = {
-                        Icon(
-                            painterResource(it.icon),
-                            contentDescription = it.label
-                        )
-                    },
-                    label = { Text(it.label) },
-                    selected = it == currentDestination,
-                    onClick = { currentDestination = it }
+                    icon = { Icon(destination.icon, contentDescription = destination.label) },
+                    label = { Text(destination.label) },
+                    selected = currentDestination == destination.route,
+                    onClick = {
+                        currentDestination = destination.route
+                        navController.navigate(destination.route) {
+                            popUpTo(navController.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
                 )
             }
         }
     ) {
-        Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-            Greeting(
-                name = "Android",
-                modifier = Modifier.padding(innerPadding)
-            )
+        val jobViewModel: JobViewModel = hiltViewModel()
+        val settingsViewModel: SettingsViewModel = hiltViewModel()
+        val userDataViewModel: UserDataViewModel = hiltViewModel()
+
+        NavHost(
+            navController = navController,
+            startDestination = MainDestination.APPLY.route,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            composable(MainDestination.APPLY.route) {
+                JobPasteScreen(jobViewModel, onNext = { navController.navigate("prompt_view") })
+            }
+            composable("prompt_view") {
+                PromptViewScreen(jobViewModel, onNext = { navController.navigate("llm_output") })
+            }
+            composable("llm_output") {
+                LLMOutputScreen(jobViewModel)
+            }
+            composable(MainDestination.HISTORY.route) {
+                PdfHistoryScreen()
+            }
+            composable(MainDestination.USER_DATA.route) {
+                UserDataScreen(userDataViewModel)
+            }
+            composable(MainDestination.TEMPLATE.route) {
+                PromptTemplateScreen(userDataViewModel)
+            }
+            composable(MainDestination.SETTINGS.route) {
+                SettingsScreen(settingsViewModel)
+            }
         }
     }
 }
 
-enum class AppDestinations(
-    val label: String,
-    val icon: Int,
-) {
-    HOME("Home", R.drawable.ic_home),
-    FAVORITES("Favorites", R.drawable.ic_favorite),
-    PROFILE("Profile", R.drawable.ic_account_box),
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    JobApplierTheme {
-        Greeting("Android")
-    }
+enum class MainDestination(val route: String, val label: String, val icon: ImageVector) {
+    APPLY("apply", "Apply", Icons.Default.Work),
+    HISTORY("history", "History", Icons.Default.History),
+    USER_DATA("user_data", "My CV", Icons.Default.Person),
+    TEMPLATE("template", "Template", Icons.Default.Description),
+    SETTINGS("settings", "Settings", Icons.Default.Settings)
 }

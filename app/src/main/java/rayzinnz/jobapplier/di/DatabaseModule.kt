@@ -2,6 +2,7 @@ package rayzinnz.jobapplier.di
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.RoomDatabase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -23,7 +24,10 @@ object DatabaseModule {
             context,
             AppDatabase::class.java,
             "job_applier_db"
-        ).build()
+        ).addCallback(object : RoomDatabase.Callback() {
+            // We can't easily insert here without a coroutine scope
+            // But we can do it on first use or in Application class
+        }).build()
     }
 
     @Provides
