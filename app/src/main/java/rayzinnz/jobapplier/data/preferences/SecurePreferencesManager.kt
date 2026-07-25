@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import dagger.hilt.android.qualifiers.ApplicationContext
+import rayzinnz.jobapplier.BuildConfig
+import rayzinnz.jobapplier.util.DevDefaults
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -28,7 +30,18 @@ class SecurePreferencesManager @Inject constructor(
     }
 
     fun getString(key: String, defaultValue: String = ""): String {
-        return sharedPreferences.getString(key, defaultValue) ?: defaultValue
+        val value = sharedPreferences.getString(key, "") ?: ""
+        if (value.isEmpty() && BuildConfig.DEBUG) {
+            return when (key) {
+                KEY_PROVIDER_URI -> DevDefaults.PROVIDER_URI
+                KEY_API_KEY -> DevDefaults.API_KEY
+                KEY_CLOUDFLARE_URI -> DevDefaults.CF_URI
+                KEY_CLOUDFLARE_CLIENT_ID -> DevDefaults.CF_CLIENT_ID
+                KEY_CLOUDFLARE_CLIENT_SECRET -> DevDefaults.CF_CLIENT_SECRET
+                else -> defaultValue
+            }
+        }
+        return if (value.isEmpty()) defaultValue else value
     }
 
     companion object {

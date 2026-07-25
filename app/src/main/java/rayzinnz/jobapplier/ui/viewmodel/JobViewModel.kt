@@ -43,11 +43,30 @@ class JobViewModel @Inject constructor(
         _jobAdvertMarkdown.value = markdown
     }
 
+    fun updateLlmResponse(response: String) {
+        _llmResponse.value = response
+    }
+
     fun preparePrompt(documentType: String) {
         viewModelScope.launch {
             _isLoading.value = true
             val prompt = llmRepository.generatePrompt(documentType, _jobAdvertMarkdown.value)
             _generatedPrompt.value = prompt
+            _isLoading.value = false
+        }
+    }
+
+    fun generateAndSend(documentType: String) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            val prompt = llmRepository.generatePrompt(documentType, _jobAdvertMarkdown.value)
+            _generatedPrompt.value = prompt
+            
+            llmRepository.callLlm(prompt).onSuccess {
+                _llmResponse.value = it
+            }.onFailure {
+                _llmResponse.value = "Error: ${it.message}"
+            }
             _isLoading.value = false
         }
     }

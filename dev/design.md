@@ -1,4 +1,18 @@
-﻿**Overview**
+﻿====
+
+Add a new view "Create Docs".
+Have two buttons "Create CV" and "Create Cover Letter".
+Have a text view that will show the output from the LLM response.
+
+The Create CV button will set document_Type to "CV" and the Create Cover Letter button will set document_type to "Cover Letter".
+
+Clicking one of the buttons will build a prompt from the Template, injecting the document_type, user_data, and job_advert from respective sources.
+
+This prompt will be sent to the provider URI, and the response from that call should appear in the text box.
+
+====
+
+**Overview**
 This android app is to streamline the application of jobs.
 It should:
 	1. take pasted html from website job ads, and convert it to markdown

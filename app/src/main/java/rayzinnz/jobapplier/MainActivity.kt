@@ -24,11 +24,16 @@ import rayzinnz.jobapplier.ui.theme.JobApplierTheme
 import rayzinnz.jobapplier.ui.viewmodel.JobViewModel
 import rayzinnz.jobapplier.ui.viewmodel.SettingsViewModel
 import rayzinnz.jobapplier.ui.viewmodel.UserDataViewModel
+import rayzinnz.jobapplier.util.AppInitializer
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject lateinit var appInitializer: AppInitializer
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        appInitializer.init()
         enableEdgeToEdge()
         setContent {
             JobApplierTheme {
@@ -72,13 +77,10 @@ fun JobApplierMainScreen() {
             modifier = Modifier.fillMaxSize()
         ) {
             composable(MainDestination.APPLY.route) {
-                JobPasteScreen(jobViewModel, onNext = { navController.navigate("prompt_view") })
+                JobPasteScreen(jobViewModel, onNext = { navController.navigate("create_docs") })
             }
-            composable("prompt_view") {
-                PromptViewScreen(jobViewModel, onNext = { navController.navigate("llm_output") })
-            }
-            composable("llm_output") {
-                LLMOutputScreen(jobViewModel)
+            composable("create_docs") {
+                CreateDocsScreen(jobViewModel)
             }
             composable(MainDestination.HISTORY.route) {
                 PdfHistoryScreen()
